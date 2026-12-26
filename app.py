@@ -1,7 +1,10 @@
-import streamlit as st
-from SPARQLWrapper import SPARQLWrapper, JSON
+import json
+from pathlib import Path
 
-SPARQL_ENDPOINT = "http://semantikweb-production.up.railway.app/semantik-web/sparql"  
+import streamlit as st
+from rdflib import Graph
+
+RDF_FILE = Path(__file__).parent / "rectoverso.ttl"
 
 # Enhanced styling with better design
 st.markdown("""
@@ -292,11 +295,16 @@ p, div, span {
 """, unsafe_allow_html=True)
 
 # Fungsi SPARQL (tidak berubah)
+@st.cache_resource
+def load_graph():
+    """Baca data RDF langsung dari file, tanpa server SPARQL."""
+    graph = Graph()
+    graph.parse(RDF_FILE, format="turtle")
+    return graph
+
+@st.cache_data
 def run_query(query):
-    sparql = SPARQLWrapper(SPARQL_ENDPOINT)
-    sparql.setQuery(query)
-    sparql.setReturnFormat(JSON)
-    return sparql.query().convert()
+    return json.loads(load_graph().query(query).serialize(format="json"))
 
 def get_all_lines_grouped():
     query = """
